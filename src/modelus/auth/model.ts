@@ -14,8 +14,18 @@ export namespace AuthModel {
       error: "验证码格式错误",
       default: "123456",
     }),
-    password: t.String(),
-    password_confirm: t.String(),
+    password: t.String({
+      minLength: 6,
+      description: "用户密码",
+      default: "<PASSWORD>",
+      error: "密码格式错误",
+    }),
+    password_confirm: t.String({
+      minLength: 6,
+      description: "用户密码",
+      default: "<PASSWORD>",
+      error: "密码格式错误",
+    }),
     name: t.Optional(
       t.String({
         description: "用户名",

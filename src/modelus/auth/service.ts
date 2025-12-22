@@ -16,6 +16,25 @@ export namespace AuthService {
   };
   export const register = async (data: AuthModel.registerBody) => {
     try {
+      // 验证密码和确认密码是否一致
+      if (data.password !== data.password_confirm) {
+        return {
+          code: 400,
+          message: "两次输入的密码不一致",
+          data: null,
+        };
+      }
+
+      // 验证验证码是否正确
+      const storedCode = await redis.get(`verify_code:register:${data.email}`);
+      if (storedCode !== data.verify_code) {
+        return {
+          code: 400,
+          message: "验证码错误或已过期",
+          data: null,
+        };
+      }
+
       const user = await prisma.user.create({
         data: {
           email: data.email,
