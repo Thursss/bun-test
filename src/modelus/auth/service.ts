@@ -1,6 +1,7 @@
 import { AuthModel } from "./model";
 import { prisma } from "@/lib/prisma";
 import type { UserSelect } from "#/generated/prisma/models";
+import { redis } from "@/lib/redis";
 
 export namespace AuthService {
   const selectColumns: UserSelect = {
@@ -13,7 +14,6 @@ export namespace AuthService {
     createdAt: true,
     posts: true,
   };
-
   export const register = async (data: AuthModel.registerBody) => {
     try {
       const user = await prisma.user.create({
@@ -75,6 +75,27 @@ export namespace AuthService {
 
   export const resetPassword = async (data: AuthModel.resetPasswordBody) => {
     try {
+      // 验证密码和确认密码是否一致
+      if (data.password !== data.password_confirm) {
+        return {
+          code: 400,
+          message: "两次输入的密码不一致",
+          data: null,
+        };
+      }
+
+      // 验证验证码是否正确
+      const storedCode = await redis.get(
+        `verify_code:reset_password:${data.account}`
+      );
+      if (storedCode !== data.verify_code) {
+        return {
+          code: 400,
+          message: "验证码错误或已过期",
+          data: null,
+        };
+      }
+
       const user = await prisma.user.update({
         where: {
           email: data.account,
@@ -106,73 +127,38 @@ export namespace AuthService {
     }
   };
 
-  export const getUserList = async (data: AuthModel.userListQuery) => {
+  export const sendVerifyCode = async (data: AuthModel.sendVerifyCodeBody) => {
     try {
-      const user = await prisma.user.findMany({
-        skip: (data.page - 1) * data.pageSize,
-        take: data.pageSize,
-        where: {
-          id: data.id ? Number(data.id) : undefined,
-          email: data.account
-            ? {
-                contains: data.account,
-              }
-            : undefined,
-          name: data.name
-            ? {
-                contains: data.name,
-              }
-            : undefined,
-          phone: data.phone
-            ? {
-                contains: data.phone,
-              }
-            : undefined,
-        },
-        select: selectColumns,
-      });
-      const total = await prisma.user.count({
-        where: {
-          id: data.id ? Number(data.id) : undefined,
-          email: data.account
-            ? {
-                contains: data.account,
-              }
-            : undefined,
-          name: data.name
-            ? {
-                contains: data.name,
-              }
-            : undefined,
-          phone: data.phone
-            ? {
-                contains: data.phone,
-              }
-            : undefined,
-        },
-      });
-      if (user) {
-        return {
-          code: 200,
-          message: "获取用户列表成功",
-          data: user,
-          pageInfo: {
-            total,
-            page: data.page,
-            pageSize: data.pageSize,
-          },
-        };
-      } else {
+      // 这里可以集成第三方邮件服务发送验证码
+      const storedCode = await redis.get(
+        `verify_code:${data.code_type}:${data.email}`
+      );
+      if (storedCode) {
         return {
           code: 400,
-          message: "获取用户列表失败",
+          message: "验证码已发送，请勿重复发送",
           data: null,
         };
       }
+
+      console.log(`TODO Sending verification code to ${data.email}`);
+      redis.set(
+        `verify_code:${data.code_type}:${data.email}`,
+        Array(6)
+          .fill(0)
+          .map(() => Math.floor(Math.random() * 10))
+          .join("")
+      );
+      redis.expire(`verify_code:${data.code_type}:${data.email}`, 300); // 验证码有效期5分钟
+      return {
+        code: 200,
+        message: "验证码发送成功",
+        data: null,
+      };
     } catch (error) {
       return {
         code: 500,
-        message: "获取用户列表失败",
+        message: "验证码发送失败",
         data: error,
       };
     }

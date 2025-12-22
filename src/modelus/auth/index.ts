@@ -3,7 +3,7 @@ import { AuthModel } from "./model";
 import { AuthService } from "./service";
 
 const Auth = new Elysia({
-  tags: ["用户管理"],
+  tags: ["权限管理"],
 }).group("/auth", (app) =>
   app
     .post(
@@ -45,16 +45,16 @@ const Auth = new Elysia({
         },
       }
     )
-    .get(
-      "/user-list",
-      async ({ query }) => {
-        const res = await AuthService.getUserList(query);
+    .post(
+      "sendVerifyCode",
+      async ({ body }) => {
+        const res = await AuthService.sendVerifyCode(body);
         return res;
       },
       {
-        query: AuthModel.userListQuery,
+        body: AuthModel.sendVerifyCodeBody,
         detail: {
-          summary: "获取用户列表",
+          summary: "发送验证码",
         },
       }
     )
