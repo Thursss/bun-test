@@ -7,6 +7,8 @@
     "prisma:gen": "prisma migrate dev --name add_rating_to_post && prisma generate"
   },
   "dependencies": {
+    "@elysiajs/cors": "^1.4.0",
+    "@elysiajs/jwt": "^1.4.0",
     "@elysiajs/openapi": "^1.4.11",
     "@prisma/adapter-pg": "^7.1.0",
     "@prisma/client": "^7.1.0",

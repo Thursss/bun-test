@@ -2,6 +2,7 @@ import { AuthModel } from "./model";
 import { prisma } from "@/lib/prisma";
 import type { UserSelect } from "#/generated/prisma/models";
 import { redis } from "@/lib/redis";
+import { refreshJWT } from "@/plugins/jwt";
 
 export namespace AuthService {
   const selectColumns: UserSelect = {
@@ -52,7 +53,6 @@ export namespace AuthService {
         data: user,
       };
     } catch (error) {
-      console.log(error);
       return {
         code: 500,
         message: "注册失败",
@@ -61,7 +61,9 @@ export namespace AuthService {
     }
   };
 
-  export const login = async (data: AuthModel.loginBody) => {
+  export const login = async (
+    data: AuthModel.loginBody
+  ): Promise<AuthModel.loginResponse> => {
     try {
       const user = await prisma.user.findFirst({
         where: {
@@ -89,6 +91,15 @@ export namespace AuthService {
         message: "登录失败",
         data: error,
       };
+    }
+  };
+
+  export const verifyRefreshToken = async (token: string) => {
+    try {
+      const decoded = await refreshJWT.decorator.refresh_jwt.verify(token);
+      return decoded as { userId: number; tokenId: string };
+    } catch (error) {
+      return null;
     }
   };
 
@@ -160,15 +171,17 @@ export namespace AuthService {
         };
       }
 
-      console.log(`TODO Sending verification code to ${data.email}`);
+      // 验证码有效期5分钟
       redis.set(
         `verify_code:${data.code_type}:${data.email}`,
         Array(6)
           .fill(0)
           .map(() => Math.floor(Math.random() * 10))
-          .join("")
+          .join(""),
+        "EX",
+        300
       );
-      redis.expire(`verify_code:${data.code_type}:${data.email}`, 300); // 验证码有效期5分钟
+
       return {
         code: 200,
         message: "验证码发送成功",

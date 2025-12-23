@@ -1,6 +1,25 @@
+import { User } from "#/generated/prisma/client";
 import { t } from "elysia";
 
 export namespace AuthModel {
+  export const cookie = t.Object({
+    refresh_token: t.Optional(
+      t.String({
+        description: "刷新令牌",
+        default: "<REFRESH_TOKEN>",
+        error: "刷新令牌格式错误",
+      })
+    ),
+    access_token: t.Optional(
+      t.String({
+        description: "访问令牌",
+        default: "<ACCESS_TOKEN>",
+        error: "访问令牌格式错误",
+      })
+    ),
+  });
+  export type cookie = typeof cookie.static;
+
   export const registerBody = t.Object({
     email: t.String({
       format: "email",
@@ -71,6 +90,11 @@ export namespace AuthModel {
     }),
   });
   export type loginBody = typeof loginBody.static;
+  export type loginResponse = {
+    code: number;
+    message: string;
+    data?: any;
+  };
 
   //   重置密码
   export const resetPasswordBody = t.Object({

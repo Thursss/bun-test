@@ -15,48 +15,32 @@ export namespace UserService {
   };
   export const getUserList = async (data: UserModel.userListQuery) => {
     try {
+      const where = {
+        id: data.id ? Number(data.id) : undefined,
+        email: data.account
+          ? {
+              contains: data.account,
+            }
+          : undefined,
+        name: data.name
+          ? {
+              contains: data.name,
+            }
+          : undefined,
+        phone: data.phone
+          ? {
+              contains: data.phone,
+            }
+          : undefined,
+      };
       const user = await prisma.user.findMany({
         skip: (data.page - 1) * data.pageSize,
         take: data.pageSize,
-        where: {
-          id: data.id ? Number(data.id) : undefined,
-          email: data.account
-            ? {
-                contains: data.account,
-              }
-            : undefined,
-          name: data.name
-            ? {
-                contains: data.name,
-              }
-            : undefined,
-          phone: data.phone
-            ? {
-                contains: data.phone,
-              }
-            : undefined,
-        },
+        where,
         select: selectColumns,
       });
       const total = await prisma.user.count({
-        where: {
-          id: data.id ? Number(data.id) : undefined,
-          email: data.account
-            ? {
-                contains: data.account,
-              }
-            : undefined,
-          name: data.name
-            ? {
-                contains: data.name,
-              }
-            : undefined,
-          phone: data.phone
-            ? {
-                contains: data.phone,
-              }
-            : undefined,
-        },
+        where,
       });
       if (user) {
         return {

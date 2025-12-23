@@ -1,4 +1,8 @@
-// errors/handlers.ts
+/**
+ * Handle validation errors
+ * @param param0
+ * @returns
+ */
 export function handleValidation({ error, set }) {
   set.status = 422;
 
@@ -10,5 +14,20 @@ export function handleValidation({ error, set }) {
       field: e.path,
       message: e.schema?.error || e.message,
     })),
+  };
+}
+
+/**
+ * handle authentication errors
+ * @param param0
+ * @returns
+ */
+export function handleAuth({ error, set }) {
+  set.status = 401;
+
+  return {
+    status: "error",
+    code: 401,
+    message: error.message,
   };
 }
