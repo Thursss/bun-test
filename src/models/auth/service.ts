@@ -12,8 +12,6 @@ export namespace AuthService {
     phone: true,
     sex: true,
     age: true,
-    createdAt: true,
-    posts: true,
   };
   export const register = async (data: AuthModel.registerBody) => {
     try {

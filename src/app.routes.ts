@@ -1,25 +1,20 @@
 import Elysia from "elysia";
 import Auth from "./models/auth";
 import User from "./models/user";
+import Upload from "./models/upload";
 import { globalErrorHandler } from "./errors";
-import { accountJwt, refreshJWT } from "./plugins/jwt";
+import { verifyAccountToken } from "./plugins/jwt";
 import { AUTH_ERROR } from "./errors/errors";
 
-const AppJwtRouters = new Elysia()
-  .use(accountJwt)
-  .use(refreshJWT)
-  .guard(
-    {
-      beforeHandle: async ({ headers, account_jwt }) => {
-        const token = headers.authorization?.replace("Bearer ", "");
-        if (!token) throw AUTH_ERROR.UNAUTHORIZED;
-
-        const payload = await account_jwt.verify(token);
-        if (!payload) throw AUTH_ERROR.TOKEN_EXPIRED;
-      },
+const AppJwtRouters = new Elysia().use(verifyAccountToken).guard(
+  {
+    beforeHandle: async ({ headers, verifyToken }) => {
+      const payload = await verifyToken(headers.authorization);
+      if (!payload) throw AUTH_ERROR.TOKEN_EXPIRED;
     },
-    (app) => app.use(User)
-  );
+  },
+  (app) => app.use(User).use(Upload)
+);
 
 const AppRoutes = new Elysia({
   prefix: "/api/v1",

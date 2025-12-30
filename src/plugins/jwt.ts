@@ -1,7 +1,8 @@
+import { AUTH_ERROR } from "@/errors/errors";
 import { redis } from "@/lib/redis";
 import { jwt } from "@elysiajs/jwt";
 import { randomUUID } from "crypto";
-import { t } from "elysia";
+import Elysia, { t } from "elysia";
 
 export const accountJwt = jwt({
   name: "account_jwt",
@@ -39,3 +40,18 @@ export const createTokenPair = async (userId: number, role: string) => {
 
 export const revokeRefreshToken = async (tokenId: string, redis: any) =>
   redis.del(`refresh:${tokenId}`);
+
+export const verifyAccountToken = new Elysia().decorate(
+  "verifyToken",
+  async (token?: string) => {
+    if (!token) throw AUTH_ERROR.UNAUTHORIZED;
+
+    try {
+      token = token.replace("Bearer ", "");
+      const decoded = await accountJwt.decorator.account_jwt.verify(token);
+      return decoded as { userId: number; role: string };
+    } catch (error) {
+      throw new Error("token error");
+    }
+  }
+);

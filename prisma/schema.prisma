@@ -14,22 +14,40 @@ datasource db {
 }
 
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
-  password String
-  phone String?
-  sex Int?
-  age Int?
-  createdAt DateTime @default(now())
-  posts Post[]
+  id          Int          @id @default(autoincrement())
+  email       String       @unique
+  name        String?
+  password    String
+  phone       String?
+  sex         Int?
+  age         Int?
+  createdAt   DateTime     @default(now())
+  uploadFiles UploadFile[]
 }
 
-model Post {
-  id        Int     @id @default(autoincrement())
-  title     String
-  content   String?
-  published Boolean @default(false)
-  author    User    @relation(fields: [authorId], references: [id])
-  authorId  Int
+model UploadFile {
+  id          Int         @id @default(autoincrement())
+  userId      Int
+  user        User        @relation(fields: [userId], references: [id])
+  fileName    String
+  fileType    String
+  fileSize    Int
+  totalChunks Int
+  chunkSize   Int
+  filePath    String
+  fileMd5     String      @unique
+  status      Int         @default(0)
+  createdAt   DateTime    @default(now())
+  fileChunks  FileChunk[]
+}
+
+model FileChunk {
+  id           Int        @id @default(autoincrement())
+  uploadFileId Int
+  uploadFile   UploadFile @relation(fields: [uploadFileId], references: [id])
+  chunkIndex   Int
+  chunkMd5     String     @unique
+  chunkSize    Int
+  chunkPath    String
+  createdAt    DateTime   @default(now())
 }

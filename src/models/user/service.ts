@@ -11,7 +11,6 @@ export namespace UserService {
     sex: true,
     age: true,
     createdAt: true,
-    posts: true,
   };
   export const getUserList = async (data: UserModel.userListQuery) => {
     try {

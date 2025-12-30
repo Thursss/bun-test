@@ -40,4 +40,9 @@ yarn-error.log*
 **/*.log
 package-lock.json
 **/*.bun
+
+# prisma
 /generated/prisma
+
+# cache files
+/.cache
